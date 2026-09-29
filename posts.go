@@ -9,9 +9,48 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// postKind distinguishes a post the push introduced from a post it published.
+type postKind int
+
+const (
+	// postKindNew is a post added by the push that was not previously a draft.
+	postKindNew postKind = iota
+	// postKindPublished is a post the push flipped from draft to published.
+	postKindPublished
+)
+
 type postFile struct {
 	path    string
 	content string
+	kind    postKind
+}
+
+func hasRemovedDraftPath(removed []string, file string) bool {
+	id := postIdentifier(file)
+	for _, r := range removed {
+		if r != file && isDraftPath(r) && postIdentifier(r) == id {
+			return true
+		}
+	}
+	return false
+}
+
+// postIdentifier reduces a post path to its extension plus stem with the draft
+// marker removed, so a published path can be matched against the draft path it
+// was moved or renamed from.
+func postIdentifier(file string) string {
+	base := strings.ToLower(path.Base(strings.TrimSpace(file)))
+	ext := path.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	switch {
+	case stem == "draft":
+		stem = ""
+	case strings.HasSuffix(stem, ".draft"):
+		stem = strings.TrimSuffix(stem, ".draft")
+	case strings.HasSuffix(stem, "_draft"):
+		stem = strings.TrimSuffix(stem, "_draft")
+	}
+	return stem + ext
 }
 
 func matchPostPattern(file, pattern string) bool {
@@ -19,7 +58,7 @@ func matchPostPattern(file, pattern string) bool {
 	if pattern == "" {
 		return isPostFile(file)
 	}
-	for _, p := range strings.Split(pattern, ",") {
+	for p := range strings.SplitSeq(pattern, ",") {
 		p = strings.TrimSpace(p)
 		if p == "" {
 			continue
@@ -124,11 +163,11 @@ func isTOMLFrontmatterStart(s string) bool {
 }
 
 func extractDelimitedBlock(s, delim string) (block string, ok bool) {
-	idx := strings.IndexByte(s, '\n')
-	if idx == -1 {
+	_, after, ok := strings.Cut(s, "\n")
+	if !ok {
 		return "", false
 	}
-	rest := s[idx+1:]
+	rest := after
 
 	lines := strings.Split(rest, "\n")
 	var blockLines []string
@@ -204,8 +243,8 @@ func checkJSONFrontmatter(s string) bool {
 }
 
 func scanFrontmatterLines(block, sep string) bool {
-	lines := strings.Split(block, "\n")
-	for _, line := range lines {
+	lines := strings.SplitSeq(block, "\n")
+	for line := range lines {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "#") {
 			continue
@@ -258,7 +297,7 @@ func parseBoolLike(v any) (bool, bool) {
 		}
 	case float64:
 		switch val {
-case 1.0:
+		case 1.0:
 			return true, true
 		case 0.0:
 			return false, true

@@ -2,6 +2,7 @@
 sops = "latest"
 go = "latest"
 "go:github.com/yieldray/surgecli" = "latest"
+golangci-lint = "latest"
 
 
 [env]

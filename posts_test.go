@@ -131,9 +131,9 @@ Body content`,
 			want: true,
 		},
 		{
-			name: "UTF-8 BOM with draft",
+			name:    "UTF-8 BOM with draft",
 			content: "\ufeff---\ntitle: \"Hello\"\ndraft: true\n---\nBody",
-			want: true,
+			want:    true,
 		},
 		{
 			name: "unquoted colon in title fallback",
@@ -314,5 +314,143 @@ func TestBuildAnnouncementBody(t *testing.T) {
 	}
 	if !strings.Contains(body, "` `` `go") {
 		t.Errorf("expected triple backticks to be escaped")
+	}
+	if strings.Contains(body, "**Published Post:**") {
+		t.Errorf("expected no published section when nothing was unpublished")
+	}
+}
+
+func TestBuildAnnouncementBodySeparatesPublishedPosts(t *testing.T) {
+	posts := []postFile{
+		{path: "posts/fresh.md", content: "# fresh", kind: postKindNew},
+		{path: "posts/hello.md", content: "---\ndraft: false\n---\n# hello", kind: postKindPublished},
+		{path: "posts/other.md", content: "# other", kind: postKindPublished},
+	}
+
+	body := buildAnnouncementBody("- unpublish two\n", posts)
+
+	wantNew := "**New Post:**\n- `posts/fresh.md`\n"
+	if !strings.Contains(body, wantNew) {
+		t.Errorf("expected new post section %q in body:\n%s", wantNew, body)
+	}
+	wantPublished := "**Published Post:**\n- `posts/hello.md`\n- `posts/other.md`\n"
+	if !strings.Contains(body, wantPublished) {
+		t.Errorf("expected published section %q in body:\n%s", wantPublished, body)
+	}
+}
+
+func TestHasRemovedDraftPath(t *testing.T) {
+	tests := []struct {
+		name    string
+		removed []string
+		file    string
+		want    bool
+	}{
+		{
+			name:    "moved out of drafts directory",
+			removed: []string{"_drafts/hello.md"},
+			file:    "posts/hello.md",
+			want:    true,
+		},
+		{
+			name:    "renamed off draft filename",
+			removed: []string{"posts/hello.draft.md"},
+			file:    "posts/hello.md",
+			want:    true,
+		},
+		{
+			name:    "unrelated deletion",
+			removed: []string{"posts/old-post.md"},
+			file:    "posts/hello.md",
+			want:    false,
+		},
+		{
+			name:    "different base name",
+			removed: []string{"_drafts/world.md"},
+			file:    "posts/hello.md",
+			want:    false,
+		},
+		{
+			name:    "no removals",
+			removed: nil,
+			file:    "posts/hello.md",
+			want:    false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := hasRemovedDraftPath(tt.removed, tt.file); got != tt.want {
+				t.Errorf("hasRemovedDraftPath(%v, %q) = %v; want %v", tt.removed, tt.file, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPushSummaryCollectsModifiedAndRemoved(t *testing.T) {
+	payload := map[string]any{
+		"commits": []any{
+			map[string]any{
+				"message":  "unpublish hello",
+				"author":   map[string]any{"name": "Alice"},
+				"added":    []any{"posts/new.md"},
+				"removed":  []any{"_drafts/hello.md"},
+				"modified": []any{"posts/hello.md"},
+			},
+		},
+	}
+
+	changes, err := pushSummary(payload)
+	if err != nil {
+		t.Fatalf("pushSummary() error = %v", err)
+	}
+
+	if changes.summary != "- unpublish hello (Alice)\n" {
+		t.Errorf("summary = %q", changes.summary)
+	}
+	assertPaths(t, "added", changes.added, []string{"posts/new.md"})
+	assertPaths(t, "removed", changes.removed, []string{"_drafts/hello.md"})
+	assertPaths(t, "modified", changes.modified, []string{"posts/hello.md"})
+}
+
+func TestPushSummaryNoCommits(t *testing.T) {
+	changes, err := pushSummary(map[string]any{})
+	if err != nil {
+		t.Fatalf("pushSummary() error = %v", err)
+	}
+	if changes.summary != "" || len(changes.added) != 0 || len(changes.modified) != 0 {
+		t.Errorf("expected empty changes, got %+v", changes)
+	}
+}
+
+func TestGetBaseSHA(t *testing.T) {
+	tests := []struct {
+		name    string
+		payload map[string]any
+		want    string
+	}{
+		{"normal push", map[string]any{"before": "abc123"}, "abc123"},
+		{"branch creation", map[string]any{"before": "0000000000000000000000000000000000000000"}, ""},
+		{"missing", map[string]any{}, ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := getBaseSHA(tt.payload); got != tt.want {
+				t.Errorf("getBaseSHA() = %q; want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func assertPaths(t *testing.T, field string, got, want []string) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("%s = %v; want %v", field, got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("%s[%d] = %q; want %q", field, i, got[i], want[i])
+		}
 	}
 }

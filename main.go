@@ -145,43 +145,83 @@ func makePushHandler(store Store) func(ctx *probot.Context) error {
 			return nil
 		}
 
-		commitSummary, _, addedFiles, err := pushSummary(ctx.Payload())
+		changes, err := pushSummary(ctx.Payload())
 		if err != nil {
 			l.Error().Err(err).Msg("failed to extract info from payload")
 			return err
 		}
-		newPosts := filterPostFiles(addedFiles, tenant.postPattern)
-		if len(newPosts) == 0 {
-			l.Debug().Msg("push adds no new posts; skipping announcement")
+
+		addedPosts := filterPostFiles(changes.added, tenant.postPattern)
+		modifiedPosts := filterPostFiles(changes.modified, tenant.postPattern)
+		if len(addedPosts) == 0 && len(modifiedPosts) == 0 {
+			l.Debug().Msg("push touches no post files; skipping announcement")
 			return nil
 		}
 
 		headSHA := getHeadSHA(ctx.Payload())
+		baseSHA := getBaseSHA(ctx.Payload())
+
 		var validPosts []postFile
-		for _, file := range newPosts {
-			content, err := fetchFileContent(ctx, pushRepo.Owner, pushRepo.Repo, file, headSHA)
-			if err != nil {
-				l.Warn().Err(err).Str("file", file).Msg("failed to fetch file content; skipping")
+
+		for _, file := range addedPosts {
+			content, ok := publishedFileContent(ctx, pushRepo, file, headSHA, l)
+			if !ok {
 				continue
 			}
-			if strings.TrimSpace(content) == "" {
-				l.Debug().Str("file", file).Msg("skipping empty post file")
-				continue
+			kind := postKindNew
+			if hasRemovedDraftPath(changes.removed, file) {
+				kind = postKindPublished
 			}
-			if isDraftPost(file, content) {
-				l.Info().Str("file", file).Msg("skipping draft post")
-				continue
-			}
-			validPosts = append(validPosts, postFile{path: file, content: content})
+			validPosts = append(validPosts, postFile{path: file, content: content, kind: kind})
 		}
+
+		for _, file := range modifiedPosts {
+			content, ok := publishedFileContent(ctx, pushRepo, file, headSHA, l)
+			if !ok {
+				continue
+			}
+			if baseSHA == "" {
+				l.Debug().Str("file", file).Msg("push has no base commit; skipping draft check")
+				continue
+			}
+			previous, err := fetchFileContent(ctx, pushRepo.Owner, pushRepo.Repo, file, baseSHA)
+			if err != nil {
+				l.Warn().Err(err).Str("file", file).Msg("failed to fetch previous file content; skipping draft check")
+				continue
+			}
+			if !isDraftPost(file, previous) {
+				l.Debug().Str("file", file).Msg("modified post was already published; skipping")
+				continue
+			}
+			l.Info().Str("file", file).Msg("post toggled from draft to published")
+			validPosts = append(validPosts, postFile{path: file, content: content, kind: postKindPublished})
+		}
+
 		if len(validPosts) == 0 {
-			l.Debug().Msg("push adds no new non-draft posts; skipping announcement")
+			l.Debug().Msg("push publishes no posts; skipping announcement")
 			return nil
 		}
 
-		body := buildAnnouncementBody(commitSummary, validPosts)
+		body := buildAnnouncementBody(changes.summary, validPosts)
 		return upsertAnnouncementIssue(ctx, pushRepo.Owner, pushRepo.Repo, tenant.issueTitle, tenant.issueLabel, body, l)
 	}
+}
+
+func publishedFileContent(ctx *probot.Context, repo probot.Repo, file, ref string, l zerolog.Logger) (string, bool) {
+	content, err := fetchFileContent(ctx, repo.Owner, repo.Repo, file, ref)
+	if err != nil {
+		l.Warn().Err(err).Str("file", file).Msg("failed to fetch file content; skipping")
+		return "", false
+	}
+	if strings.TrimSpace(content) == "" {
+		l.Debug().Str("file", file).Msg("skipping empty post file")
+		return "", false
+	}
+	if isDraftPost(file, content) {
+		l.Info().Str("file", file).Msg("skipping draft post")
+		return "", false
+	}
+	return content, true
 }
 
 func makeInstallationHandler(store Store) func(ctx *probot.Context) error {
@@ -323,13 +363,28 @@ func buildAnnouncementBody(commitSummary string, posts []postFile) string {
 }
 
 func appendChangedFilesList(b *strings.Builder, posts []postFile) {
-	if len(posts) == 0 {
+	var added, published []string
+	for _, p := range posts {
+		if p.kind == postKindPublished {
+			published = append(published, p.path)
+			continue
+		}
+		added = append(added, p.path)
+	}
+	writePostList(b, "**New Post:**", added)
+	writePostList(b, "**Published Post:**", published)
+}
+
+func writePostList(b *strings.Builder, heading string, files []string) {
+	if len(files) == 0 {
 		return
 	}
-	b.WriteString("\n**New Post:**\n")
-	for _, p := range posts {
+	b.WriteString("\n")
+	b.WriteString(heading)
+	b.WriteString("\n")
+	for _, f := range files {
 		b.WriteString("- `")
-		b.WriteString(p.path)
+		b.WriteString(f)
 		b.WriteString("`\n")
 	}
 }
@@ -533,27 +588,52 @@ func splitRepo(s string) (owner, repo string, ok bool) {
 	return owner, repo, found && owner != "" && repo != ""
 }
 
+// isZeroSHA reports whether s is empty or an all-zero SHA, the latter being
+// GitHub's sentinel for "no such commit" on branch creation or deletion.
+func isZeroSHA(s string) bool {
+	return strings.Trim(s, "0") == ""
+}
+
 func getHeadSHA(payload map[string]any) string {
-	if sha, ok := payload["after"].(string); ok && sha != "" && sha != "0000000000000000000000000000000000000000" {
+	if sha, ok := payload["after"].(string); ok && !isZeroSHA(sha) {
 		return sha
 	}
 	if head, ok := payload["head_commit"].(map[string]any); ok {
-		if id, ok := head["id"].(string); ok && id != "" {
+		if id, ok := head["id"].(string); ok && !isZeroSHA(id) {
 			return id
 		}
 	}
 	return ""
 }
 
-func pushSummary(payload map[string]any) (summary string, changedFiles, addedFiles []string, err error) {
+// getBaseSHA returns the commit the push branched from, used to read the
+// pre-push version of a file. It is empty on branch creation, where there is
+// no previous state to compare against.
+func getBaseSHA(payload map[string]any) string {
+	if sha, ok := payload["before"].(string); ok && !isZeroSHA(sha) {
+		return sha
+	}
+	return ""
+}
+
+// pushChanges is the aggregated file-level effect of every commit in a push,
+// plus the rendered commit summary.
+type pushChanges struct {
+	summary  string
+	added    []string
+	removed  []string
+	modified []string
+}
+
+func pushSummary(payload map[string]any) (pushChanges, error) {
 	commits, ok := payload["commits"].([]any)
 	if !ok || len(commits) == 0 {
-		return "", nil, nil, nil
+		return pushChanges{}, nil
 	}
 
 	var sb strings.Builder
 	seen := make(map[string]bool)
-	addedSeen := make(map[string]bool)
+	var changes pushChanges
 
 	for _, c := range commits {
 		commit, ok := c.(map[string]any)
@@ -561,7 +641,7 @@ func pushSummary(payload map[string]any) (summary string, changedFiles, addedFil
 			continue
 		}
 		if msg, ok := commit["message"].(string); ok && strings.TrimSpace(msg) != "" {
-			short := strings.SplitN(msg, "\n", 2)[0]
+			short, _, _ := strings.Cut(msg, "\n")
 			if author, ok := commit["author"].(map[string]any); ok {
 				if name, ok := author["name"].(string); ok && name != "" {
 					fmt.Fprintf(&sb, "- %s (%s)\n", short, name)
@@ -574,22 +654,27 @@ func pushSummary(payload map[string]any) (summary string, changedFiles, addedFil
 		}
 
 		for _, field := range []string{"added", "removed", "modified"} {
-			if files, ok := commit[field].([]any); ok {
-				for _, f := range files {
-					name, ok := f.(string)
-					if ok && !seen[name] {
-						seen[name] = true
-						changedFiles = append(changedFiles, name)
-					}
-					if field == "added" {
-						if ok && !addedSeen[name] {
-							addedSeen[name] = true
-							addedFiles = append(addedFiles, name)
-						}
-					}
+			files, ok := commit[field].([]any)
+			if !ok {
+				continue
+			}
+			for _, f := range files {
+				name, ok := f.(string)
+				if !ok || seen[name] {
+					continue
+				}
+				seen[name] = true
+				switch field {
+				case "added":
+					changes.added = append(changes.added, name)
+				case "removed":
+					changes.removed = append(changes.removed, name)
+				case "modified":
+					changes.modified = append(changes.modified, name)
 				}
 			}
 		}
 	}
-	return sb.String(), changedFiles, addedFiles, nil
+	changes.summary = sb.String()
+	return changes, nil
 }

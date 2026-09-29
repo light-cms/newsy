@@ -14,7 +14,7 @@ Read more about it in the [docs](https://docs.lightcms.me/guides/newsy/getstarte
 
 ## ✨ Features
 
-- 📝 **Zero-friction publishing** — only newly *added* post files trigger an announcement; edits/deletes are ignored
+- 📝 **Zero-friction publishing** — newly *added* post files trigger an announcement, and so does flipping an existing post from draft to published; other edits and deletes are ignored
 - 💬 **Issue as newsletter** — upserts one open issue per repo comments thereafter, with lock and unlocking capability
 
 - **Fully free and opensource** — no need to pay for any newsletter service, just use your existing GitHub repo.
