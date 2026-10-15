@@ -4,7 +4,7 @@
 
 <p align="center"> <picture> <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/stars/Pratyay360/newsy.svg?variant=secondary&amp;theme=emerald&amp;font=jetbrains-mono" /> <img alt="GitHub Stars" src="https://shieldcn.dev/github/stars/Pratyay360/newsy.svg?variant=secondary&amp;theme=emerald&amp;mode=light&amp;font=jetbrains-mono" /> </picture> </p>
 
-<p align="center"> <a href="https://github.com/Pratyay360/newsy"> <img alt="GitHub repository" src="https://img.shields.io/badge/GitHub-Pratyay360%2Fnewsy-181717?logo=github" /> </a> <a href="https://github.com/Pratyay360/newsy/blob/main/LICENSE"> <img alt="License" src="https://img.shields.io/github/license/Pratyay360/newsy" /> </a> <a href="https://github.com/Pratyay360/newsy/graphs/contributors"> <img alt="Contributors" src="https://img.shields.io/github/contributors/Pratyay360/newsy" /> </a> <a href="https://github.com/Pratyay360/newsy/forks"> <img alt="Forks" src="https://img.shields.io/github/forks/Pratyay360/newsy" /> </a> </p>
+<p align="center"> <a href="https://github.com/light-cms/newsy"> <img alt="GitHub repository" src="https://img.shields.io/badge/GitHub-light-cms%2Fnewsy-181717?logo=github" /> </a> <a href="https://github.com/light-cms/newsy/blob/main/LICENSE"> <img alt="License" src="https://img.shields.io/github/license/light-cms/newsy" /> </a> <a href="https://github.com/light-cms/newsy/graphs/contributors"> <img alt="Contributors" src="https://img.shields.io/github/contributors/light-cms/newsy" /> </a> <a href="https://github.com/light-cms/newsy/forks"> <img alt="Forks" src="https://img.shields.io/github/forks/light-cms/newsy" /> </a> </p>
 
 **newsy** is a newsletter platform for your static site, using GitHub as a backend , inspired by [utterances](https://utteranc.es).
 
@@ -54,7 +54,7 @@ Read more about it in the [docs](https://docs.lightcms.me/guides/newsy/getstarte
 🧩 Embed a Subscribe button
 ---------------------------
 
-[newsy](https://newsy.surge.sh) provides a simple ui to generate your own embeddable button.
+[newsy](https://newsy.lightcms.me) provides a simple ui to generate your own embed able button.
 
 1. Enter `owner/repo` (e.g. `acme/example`)
 
@@ -139,5 +139,5 @@ Licensed under the Apache-2.0.
 - [Primer CSS](https://primer.style) — docs UI
 
 <p align="center">
-  <img alt="stars chart" src="https://shieldcn.dev/chart/github/stars/Pratyay360/newsy.svg?theme=emerald&bg=transparent" />
+  <img alt="stars chart" src="https://shieldcn.dev/chart/github/stars/light-cms/newsy.svg?theme=emerald&bg=transparent" />
 </p>
