@@ -1,0 +1,15 @@
+# Newsy
+
+> Newsy is a GitHub based newsletter service for static sites. It turns published posts into announcements in a GitHub Issue, where readers can subscribe to receive updates. For free no smtp setup or sass fees required.
+
+Newsy includes tool for generating an embeddable [button that links readers to the newsletter issue](https://newsy.lightcms.me/).
+
+## Product and setup
+
+step 1 :  install the github app and install it on your repository.
+
+step 2 :  generate the button from [the Newsy website](https://newsy.lightcms.me/) and use the embed code and add it to your site.
+
+step 3 :  happy posting!
+
+## A product of [Light CMS](https://lightcms.me/)
