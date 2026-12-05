@@ -6,7 +6,7 @@
 
 <p align="center"> <a href="https://github.com/light-cms/newsy"> <img alt="GitHub repository" src="https://img.shields.io/badge/GitHub-light-cms%2Fnewsy-181717?logo=github" /> </a> <a href="https://github.com/light-cms/newsy/blob/main/LICENSE"> <img alt="License" src="https://img.shields.io/github/license/light-cms/newsy" /> </a> <a href="https://github.com/light-cms/newsy/graphs/contributors"> <img alt="Contributors" src="https://img.shields.io/github/contributors/light-cms/newsy" /> </a> <a href="https://github.com/light-cms/newsy/forks"> <img alt="Forks" src="https://img.shields.io/github/forks/light-cms/newsy" /> </a> </p>
 
-**newsy** is a newsletter platform for your static site, using GitHub as a backend , inspired by [utterances](https://utteranc.es).
+**newsy** is a newsletter platform for your static site, using GitHub as a back end , inspired by [utterances](https://utteranc.es).
 
 Read more about it in the [docs](https://docs.lightcms.me/guides/newsy/getstarted/).
 
@@ -34,13 +34,12 @@ Read more about it in the [docs](https://docs.lightcms.me/guides/newsy/getstarte
 
 1. **Install the GitHub App** on the repo(s) you publish from:
 
-   [https://github.com/apps/newsletter-newsy/installations/select_target](https://github.com/apps/newsletter-newsy/installations/select_target)
+[https://github.com/apps/newsletter-newsy/installations/select_target](https://github.com/apps/newsletter-newsy/installations/select_target)
 
 
 [newsy](https://newsy.lightcms.me) 
 
 
-[![Watch the Newsy video](https://img.youtube.com/vi/c1Ep9J_0eG4/0.jpg)](https://youtu.be/c1Ep9J_0eG4)
 
 
 ```html
