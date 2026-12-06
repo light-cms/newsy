@@ -12,4 +12,4 @@ step 2 :  generate the button from [the Newsy website](https://newsy.lightcms.me
 
 step 3 :  happy posting!
 
-## A product of [Light CMS](https://lightcms.me/)
+## A product of [Light CMS](https://www.lightcms.me/)

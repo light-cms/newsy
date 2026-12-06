@@ -7,9 +7,10 @@
 		<link rel="icon" href="favicon.ico">
 		<meta name="robots" content="index, follow">
 		<meta name="author" content="lightcms">
-		<meta name="canonical" content="https://lightcms.me">
+		<meta name="canonical" content="https://www.lightcms.me">
 		<meta name="llms" content="/llms.txt">
-		<title>Newsy — GitHub based newsletter for static sites </title>
+		<meta name="title" content="Newsy — GitHub based newsletter for static sites">
+		<meta name="keywords" content="newsletter, static site, GitHub, embeddable, subscribe button">
 		<meta name="description" content="Generate an embeddable subscribe button for your Newsy newsletter, backed entirely by GitHub Issues.">
 
 		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Primer/21.2.2/primer.css">
@@ -179,13 +180,24 @@
 					Contact us
 				</a>
 
-
-				<a href="https://lightcms.me" class="btn btn-sm" target="_blank">
-					this project is powered by <a href="https://github.com/light-cms">LightCMS</a>
-				</a>
+				<span class="f6 color-fg-muted">
+					This project is powered by <a href="https://github.com/light-cms">LightCMS</a>
+				</span>
 			</footer>
 		</main>
-
+		<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TTC6MP58"></script>
+		<script>
+			window.dataLayer = window.dataLayer || [];
+			function gtag(){dataLayer.push(arguments);}
+			gtag('js', new Date());
+		</script>
+		<script type="text/javascript">
+			(function(c,l,a,r,i,t,y){
+				c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+				t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+				y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+			})(window, document, "clarity", "script", "zou5n1pdww");
+		</script>
 		<script src="script.js"></script>
 	</body>
 </html>
